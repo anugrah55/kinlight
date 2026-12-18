@@ -6,6 +6,8 @@ import { LEGEND, drawGround, makeProp, T, type Ground, type PropKind } from '../
 import { makeBuilding, type BuildingKind } from '../src/art/buildings.ts';
 import { charFrames, NPC_LOOKS, defaultPlayerLook } from '../src/art/chars.ts';
 import { writePng } from './png.ts';
+import { creatureBuffer, KS } from '../src/art/creatures.ts';
+import { SPECIES_ORDER } from '../shared/species.ts';
 
 const which = process.argv[2] || 'all';
 mkdirSync('art-preview', { recursive: true });
@@ -95,4 +97,23 @@ if (which === 'chars' || which === 'all') {
   });
   writePng('art-preview/chars.png', sheet, 4);
   console.log('wrote art-preview/chars.png');
+}
+
+if (which === 'kin' || which === 'all') {
+  const cols = 8, pad = 4, cell = KS + pad * 2;
+  const ids = process.argv[3] ? process.argv[3].split(',') : SPECIES_ORDER;
+  const rows = Math.ceil(ids.length / cols);
+  const sheet = new PixelBuffer(cols * cell, rows * cell);
+  for (let y = 0; y < sheet.h; y++) for (let x = 0; x < sheet.w; x++) {
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+    sheet.set(x, y, (cx + cy) % 2 ? 0xe8ecf4ff : 0xf6f2e8ff);
+  }
+  ids.forEach((id, i) => sheet.draw(creatureBuffer(id), (i % cols) * cell + pad, Math.floor(i / cols) * cell + pad));
+  writePng('art-preview/kin.png', sheet, 3);
+  if (!process.argv[3]) {
+    const rad = new PixelBuffer(cols * cell, cell);
+    ids.slice(0, cols).forEach((id, i) => rad.draw(creatureBuffer(id, true), i * cell + pad, pad));
+    writePng('art-preview/kin-radiant.png', rad, 3);
+  }
+  console.log('kin sheet:', ids.join(' '));
 }
