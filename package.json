@@ -11,8 +11,9 @@
     "preview": "vite preview",
     "deploy": "vite build && wrangler deploy",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "art": "node scripts/preview-art.ts"
+    "typecheck": "tsc --noEmit && tsc -p server/tsconfig.json",
+    "art": "node scripts/preview-art.ts",
+    "net-check": "node scripts/net-check.ts"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.0",
