@@ -11,11 +11,12 @@ export const ANIM_FRAMES = 4;
 export type Ground =
   | 'grass' | 'tall' | 'flower' | 'path' | 'sand' | 'water' | 'ledge' | 'cliff'
   | 'cave' | 'cavewall' | 'plank' | 'floor' | 'wall' | 'void' | 'rug' | 'mat'
-  | 'stone' | 'marsh' | 'lava' | 'ash' | 'bridge';
+  | 'stone' | 'marsh' | 'lava' | 'ash' | 'bridge' | 'window' | 'stairs';
 
 export type PropKind =
   | 'tree' | 'pine' | 'bush' | 'rock' | 'fence' | 'sign' | 'lamp' | 'crate' | 'barrel'
-  | 'deadtree' | 'reed' | 'crystal' | 'stalag';
+  | 'deadtree' | 'reed' | 'crystal' | 'stalag'
+  | 'bed' | 'table' | 'shelf' | 'plant' | 'counter' | 'hearth' | 'kinbox' | 'basin' | 'lanterntable' | 'chair' | 'planter';
 
 /** map legend: one character per cell */
 export const LEGEND: Record<string, { g: Ground; prop?: PropKind }> = {
@@ -53,11 +54,25 @@ export const LEGEND: Record<string, { g: Ground; prop?: PropKind }> = {
   D: { g: 'ash', prop: 'deadtree' },
   R: { g: 'marsh', prop: 'reed' },
   B: { g: 'bridge' },
+  W: { g: 'window' },
+  t: { g: 'stairs' },
+  Z: { g: 'floor', prop: 'bed' },
+  n: { g: 'floor', prop: 'table' },
+  H: { g: 'floor', prop: 'shelf' },
+  q: { g: 'floor', prop: 'plant' },
+  C: { g: 'floor', prop: 'counter' },
+  E: { g: 'floor', prop: 'hearth' },
+  X: { g: 'floor', prop: 'kinbox' },
+  U: { g: 'floor', prop: 'basin' },
+  A: { g: 'floor', prop: 'lanterntable' },
+  j: { g: 'floor', prop: 'chair' },
+  G: { g: 'floor', prop: 'planter' },
+  Q: { g: 'stone', prop: 'planter' },
 };
 
 /** can a walker step onto this ground at all (props and buildings checked separately) */
 export function groundWalkable(g: Ground): boolean {
-  return !(g === 'water' || g === 'cliff' || g === 'cavewall' || g === 'void' || g === 'wall' || g === 'lava');
+  return !(g === 'water' || g === 'cliff' || g === 'cavewall' || g === 'void' || g === 'wall' || g === 'lava' || g === 'window');
 }
 
 export interface TileCtx {
@@ -289,6 +304,29 @@ export function drawGround(b: PixelBuffer, ox: number, oy: number, g: Ground, c:
       }
       break;
     }
+    case 'window': {
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+        let col = x % 4 === 0 ? P.wl2 : P.wl1;
+        if (y >= 11) col = y === 11 ? P.wd1 : y === 15 ? P.wd4 : (x % 8 === 0 ? P.wd3 : P.wd2);
+        if (y === 0) col = P.wl3;
+        px(x, y, col);
+      }
+      for (let y = 2; y < 10; y++) for (let x = 3; x < 13; x++) {
+        const frame = y === 2 || y === 9 || x === 3 || x === 12 || x === 7 || x === 8;
+        px(x, y, frame ? P.wd2 : y < 5 ? P.w1 : P.w2);
+      }
+      px(4, 3, P.w0); px(5, 3, P.w0); px(4, 4, P.w0);
+      for (let x = 2; x < 14; x++) px(x, 10, P.wd1);
+      break;
+    }
+    case 'stairs': {
+      for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+        const step = Math.floor(y / 4);
+        px(x, y, y % 4 === 3 ? P.wd4 : step % 2 ? P.wd1 : P.wd0);
+        if (x === 0 || x === 15) px(x, y, P.wd3);
+      }
+      break;
+    }
     case 'void': for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) px(x, y, P.black); break;
     case 'rug': {
       const n = c.at(0, -1) !== 'rug', s = c.at(0, 1) !== 'rug', w = c.at(-1, 0) !== 'rug', e = c.at(1, 0) !== 'rug';
@@ -510,6 +548,119 @@ export function makeProp(kind: PropKind, variant: number, at?: (dx: number, dy: 
         b.set(cx - 1, top + 2, P.white);
       }
       b.outline(hex2('#2e5a8a'));
+      return { buf: b, ox: 0, oy: -2 };
+    }
+    case 'bed': {
+      const b = new PixelBuffer(16, 26);
+      for (let y = 2; y < 25; y++) for (let x = 1; x < 15; x++) b.set(x, y, P.wd2);
+      for (let y = 3; y < 9; y++) for (let x = 2; x < 14; x++) b.set(x, y, P.white); // pillow
+      for (let x = 3; x < 13; x++) b.set(x, 8, P.paper3);
+      for (let y = 10; y < 24; y++) for (let x = 2; x < 14; x++) b.set(x, y, (y - 10) % 5 === 0 ? P.skyD : (x + y) % 6 < 3 ? P.sky : hex2('#7ab4f0'));
+      for (let x = 2; x < 14; x++) b.set(x, 10, P.skyD);
+      b.outline(P.wd4);
+      return { buf: b, ox: 0, oy: -10 };
+    }
+    case 'table': {
+      const b = new PixelBuffer(16, 18);
+      const left = at?.(-1, 0) === 'table', right = at?.(1, 0) === 'table';
+      const x0 = left ? 0 : 1, x1 = right ? 16 : 15;
+      for (let y = 2; y < 11; y++) for (let x = x0; x < x1; x++) b.set(x, y, y === 2 ? P.wd0 : y === 10 ? P.wd3 : P.wd1);
+      if (!left) for (let y = 11; y < 17; y++) { b.set(2, y, P.wd3); b.set(3, y, P.wd2); }
+      if (!right) for (let y = 11; y < 17; y++) { b.set(12, y, P.wd3); b.set(13, y, P.wd2); }
+      b.outline(P.wd4);
+      return { buf: b, ox: 0, oy: -2 };
+    }
+    case 'lanterntable': {
+      const b = makeProp('table', 0, at).buf.clone();
+      const lan = (x: number) => { for (let y = 0; y < 6; y++) for (let i = 0; i < 4; i++) b.set(x + i, y, y === 0 || y === 5 || i === 0 || i === 3 ? P.ink2 : y < 3 ? P.gold0 : P.gold1); };
+      lan(1); lan(6); lan(11);
+      return { buf: b, ox: 0, oy: -4 };
+    }
+    case 'shelf': {
+      const b = new PixelBuffer(16, 26);
+      for (let y = 0; y < 25; y++) for (let x = 1; x < 15; x++) b.set(x, y, P.wd3);
+      const books = [P.red, P.sky, P.gold2, P.g2, hex2('#9068cc'), P.pink, P.wl1];
+      for (const sy of [3, 11, 19]) {
+        for (let x = 2; x < 14; x++) {
+          const c = books[Math.floor(hash2(x, sy, 131 + variant) * books.length)];
+          const h = 4 + Math.floor(hash2(x, sy, 132 + variant) * 3);
+          for (let y = sy + 6 - h; y < sy + 6; y++) b.set(x, y, c);
+        }
+        for (let x = 1; x < 15; x++) b.set(x, sy + 6, P.wd2);
+      }
+      b.outline(P.wd4);
+      return { buf: b, ox: 0, oy: -10 };
+    }
+    case 'plant': {
+      const b = new PixelBuffer(16, 22);
+      for (let y = 14; y < 21; y++) for (let x = 4; x < 12; x++) b.set(x, y, y === 14 ? P.redL : x < 6 ? P.redL : x > 9 ? P.redD : P.red);
+      const leaves = [P.l0, P.l1, P.l2, P.l3];
+      circleShade(b, 8, 9, 5, leaves, 141 + variant);
+      circleShade(b, 5, 11, 3.2, leaves, 142 + variant);
+      circleShade(b, 11, 11, 3.2, leaves, 143 + variant);
+      b.outline(P.ink);
+      return { buf: b, ox: 0, oy: -6 };
+    }
+    case 'counter': {
+      const b = new PixelBuffer(16, 20);
+      const left = at?.(-1, 0) === 'counter', right = at?.(1, 0) === 'counter';
+      for (let y = 2; y < 19; y++) for (let x = left ? 0 : 1; x < (right ? 16 : 15); x++) {
+        b.set(x, y, y < 6 ? (y === 2 ? P.wl0 : P.wl1) : y === 6 ? P.wd3 : (x % 4 === 0 ? P.wd2 : P.wd1));
+      }
+      b.outline(P.wd4);
+      return { buf: b, ox: 0, oy: -4 };
+    }
+    case 'hearth': {
+      const b = new PixelBuffer(16, 26);
+      for (let y = 0; y < 25; y++) for (let x = 0; x < 16; x++) b.set(x, y, (Math.floor(y / 4) + (x >> 2)) % 2 ? P.r2 : P.r1);
+      for (let y = 12; y < 24; y++) for (let x = 3; x < 13; x++) b.set(x, y, P.black);
+      for (let y = 16; y < 24; y++) for (let x = 4; x < 12; x++) {
+        const v = Math.sin(x * 1.7 + variant) + (24 - y) * 0.35;
+        if (v > 1.2) b.set(x, y, y > 20 ? P.gold1 : hex2('#f07a3a'));
+      }
+      for (let x = 0; x < 16; x++) { b.set(x, 0, P.r3); b.set(x, 10, P.r3); b.set(x, 11, P.wd2); }
+      b.outline(P.ink);
+      return { buf: b, ox: 0, oy: -10 };
+    }
+    case 'kinbox': {
+      const b = new PixelBuffer(16, 26);
+      for (let y = 2; y < 25; y++) for (let x = 2; x < 14; x++) b.set(x, y, x < 4 ? P.wd1 : x > 11 ? P.wd3 : P.wd2);
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) {
+        const x0 = 4 + c * 4, y0 = 4 + r * 6;
+        for (let y = y0; y < y0 + 4; y++) for (let x = x0; x < x0 + 3; x++) b.set(x, y, (r + c) % 2 ? P.gold1 : hex2('#8ee6ec'));
+      }
+      b.outline(P.wd4);
+      return { buf: b, ox: 0, oy: -10 };
+    }
+    case 'basin': {
+      const b = new PixelBuffer(16, 20);
+      for (let y = 12; y < 19; y++) for (let x = 5; x < 11; x++) b.set(x, y, x < 7 ? P.r0 : P.r1);
+      for (let y = 6; y < 12; y++) {
+        const hw = 7 - (y - 6) * 0.6;
+        for (let x = Math.floor(8 - hw); x < 8 + hw; x++) b.set(x, y, y === 6 ? (x % 2 ? P.gold0 : hex2('#8ee6ec')) : P.r1);
+      }
+      for (let x = 2; x < 14; x++) b.set(x, 6, x % 3 ? hex2('#b8f6f0') : P.white);
+      b.outline(P.ink2);
+      return { buf: b, ox: 0, oy: -4 };
+    }
+    case 'chair': {
+      const b = new PixelBuffer(16, 18);
+      for (let y = 2; y < 9; y++) for (let x = 4; x < 12; x++) b.set(x, y, y === 2 ? P.wd0 : P.wd2);
+      for (let y = 9; y < 12; y++) for (let x = 3; x < 13; x++) b.set(x, y, P.wd1);
+      for (let y = 12; y < 17; y++) { b.set(4, y, P.wd3); b.set(11, y, P.wd3); }
+      b.outline(P.wd4);
+      return { buf: b, ox: 0, oy: -2 };
+    }
+    case 'planter': {
+      const b = new PixelBuffer(16, 18);
+      for (let y = 9; y < 17; y++) for (let x = 1; x < 15; x++) b.set(x, y, y === 9 ? P.wd0 : x % 5 === 0 ? P.wd3 : P.wd2);
+      const leaves = [P.l0, P.l1, P.l2, P.l3];
+      circleShade(b, 5, 7, 3.5, leaves, 151 + variant);
+      circleShade(b, 11, 7, 3.5, leaves, 152 + variant);
+      circleShade(b, 8, 5, 3.5, leaves, 153 + variant);
+      const flower = [P.pink, P.gold1, P.white, P.sky][variant % 4];
+      b.set(6, 4, flower); b.set(10, 5, flower); b.set(8, 2, flower);
+      b.outline(P.ink);
       return { buf: b, ox: 0, oy: -2 };
     }
     case 'stalag': {
