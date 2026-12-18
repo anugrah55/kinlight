@@ -96,16 +96,16 @@ export class SummaryScene implements Scene {
       k.moves.forEach((id, i) => {
         const m = MOVES[id];
         const y = 28 + i * 16;
-        drawPanel(ctx, x, y + 1, 4, 8, TYPE_COLORS[m.type] ?? '#ccc');
+        drawPanel(ctx, x + 10, y + 1, 4, 8, TYPE_COLORS[m.type] ?? '#ccc');
         drawText(ctx, m.name, x + 18, y, INK);
         drawTextRight(ctx, `SP ${m.sp}`, x + 176, y, INK);
-        if (i === this.moveSel) drawCursor(ctx, x + 6, y, this.t);
+        if (i === this.moveSel) drawCursor(ctx, x - 2, y, this.t);
       });
       const m = MOVES[k.moves[this.moveSel]];
       drawWindow(ctx, 124, 96, 186, 74, { fill: PAPER2, rivets: false });
       drawText(ctx, `${TYPE_NAMES[m.type as keyof typeof TYPE_NAMES] ?? m.type}   ${m.power ? `Power ${m.power}` : 'Status'}   ${m.acc ? `Acc ${m.acc}%` : 'Never misses'}`, x, 102, INK);
       wrap(m.desc, 172).slice(0, 5).forEach((l, i) => drawText(ctx, l, x, 116 + i * LINE_H, INK));
     }
-    drawText(ctx, '◀ ▶ page   ▲ ▼ kin', 128, H - 12, '#c8c0e0');
+    drawText(ctx, '◀▶ page  ▲▼ kin', 14, 9, MUTED);
   }
 }

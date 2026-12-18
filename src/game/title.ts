@@ -261,6 +261,6 @@ class CreatorScene implements Scene {
       }
       if (i === this.row) drawCursor(ctx, 140, y, this.t);
     });
-    drawText(ctx, '▲▼ choose  ◀▶ change  Z on Done', 140, 152, MUTED);
+    drawText(ctx, '▲▼ pick  ◀▶ change', 152, 152, MUTED);
   }
 }

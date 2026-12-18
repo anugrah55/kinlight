@@ -20,6 +20,9 @@ addEventListener('pointerdown', () => { canvas.focus(); g.audio.unlock(); });
 
 g.scenes.push(new TitleScene());
 
+// handy for poking at the game from the browser console while developing
+if (location.hostname === 'localhost' || g.params.has('debug')) Object.assign(window, { kinlight: { g, fx } });
+
 runLoop(
   (dt) => {
     g.time += dt;

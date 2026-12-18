@@ -880,12 +880,12 @@ export class BattleScene implements Scene {
     if (!me) return;
     me.moves.forEach((id, i) => {
       const mv = MOVES[id];
-      const cx = 22 + (i % 2) * 98, cy = 142 + Math.floor(i / 2) * 15;
+      const cx = 30 + (i % 2) * 92, cy = 142 + Math.floor(i / 2) * 15;
       const can = mv.sp <= me.sp;
       ctx.fillStyle = TYPE_COLORS[mv.type] ?? '#cccccc';
       ctx.fillRect(cx - 8, cy + 1, 4, 7);
       drawText(ctx, mv.name, cx, cy, can ? INK : MUTED);
-      if (i === sel) drawCursor(ctx, cx - 18, cy, this.t);
+      if (i === sel) drawCursor(ctx, cx - 17, cy, this.t);
     });
     const mv = MOVES[me.moves[sel]];
     drawWindow(ctx, 212, 136, 102, 40, { fill: PAPER2, rivets: false });
