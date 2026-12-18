@@ -9,7 +9,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "deploy": "vite build && wrangler deploy",
+    "deploy": "cf deploy",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc -p server/tsconfig.json",
     "art": "node scripts/preview-art.ts",
