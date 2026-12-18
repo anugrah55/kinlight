@@ -541,6 +541,11 @@ export class Overworld implements Scene {
     }
   }
 
+  /** a short note at the top of the screen (someone joined, a trade finished) */
+  notify(text: string): void {
+    this.banner = { text, t: 2.6 };
+  }
+
   removeOther(id: string): void {
     this.others.delete(id);
   }

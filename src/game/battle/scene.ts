@@ -201,6 +201,7 @@ export class BattleScene implements Scene {
       if (need) {
         const a = need.kind === 'replace' ? await this.chooseReplacement() : await this.chooseAction();
         this.driver.act(a);
+        if (!this.driver.local && a.kind !== 'forfeit') this.persistent = this.o.kind === 'raid' ? 'Waiting for your partner...' : `Waiting for ${this.o.foeName ?? 'the other player'}...`;
       } else if (this.driver.local) {
         break;
       } else {

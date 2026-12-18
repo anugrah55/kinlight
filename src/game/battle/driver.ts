@@ -39,3 +39,45 @@ export class LocalDriver implements BattleDriver {
     return Promise.resolve(q);
   }
 }
+
+/** a battle that runs on the server; this page sends its choices and plays back each finished turn */
+export class RemoteDriver implements BattleDriver {
+  readonly local = false;
+  readonly id: string;
+  readonly initial: BattleEvent[];
+  turn: number;
+  private view: BattleState;
+  private waiting: ((ev: BattleEvent[]) => void) | null = null;
+  private queued: { view: BattleState; events: BattleEvent[] }[] = [];
+  private readonly sendAct: (a: Action) => void;
+
+  constructor(id: string, view: BattleState, events: BattleEvent[], turn: number, sendAct: (a: Action) => void) {
+    this.id = id;
+    this.view = view;
+    this.initial = events;
+    this.turn = turn;
+    this.sendAct = sendAct;
+  }
+
+  get state(): BattleState {
+    return this.view;
+  }
+
+  act(a: Action): void {
+    this.sendAct(a);
+  }
+
+  /** a finished turn arrived from the server */
+  push(turn: number, view: BattleState, events: BattleEvent[]): void {
+    if (turn <= this.turn) return;
+    this.turn = turn;
+    if (this.waiting) { const w = this.waiting; this.waiting = null; this.view = view; w(events); }
+    else this.queued.push({ view, events });
+  }
+
+  next(): Promise<BattleEvent[]> {
+    const q = this.queued.shift();
+    if (q) { this.view = q.view; return Promise.resolve(q.events); }
+    return new Promise((r) => { this.waiting = r; });
+  }
+}

@@ -13,6 +13,8 @@ import { Overworld, setCurrent } from './overworld.ts';
 import { runScript } from './scripts.ts';
 import { ChoiceScene, TextEntryScene, DialogScene } from './ui/dialog.ts';
 import { getMap } from '../maps/index.ts';
+import { net, wireOverworld } from './net.ts';
+import { validCode } from '../../shared/protocol.ts';
 
 const PANTS = ['#3c62b0', '#2a427a', '#4a3f63', '#7e5434', '#418a4a', '#545a7a'];
 
@@ -33,9 +35,14 @@ export function startGame(slot: number, save: SaveData, isNew: boolean): void {
   g.audio.setVolumes(save.options.music, save.options.sfx);
   const ow = new Overworld();
   setCurrent(ow);
+  wireOverworld(ow);
   g.scenes.reset(ow);
   void fx.fadeTo(0, 0.6);
   if (isNew) void ow.run(() => runScript('intro', ow));
+  // a shared link (?room=CODE) or the room from last time
+  const code = (g.params.get('room') ?? '').toUpperCase();
+  if (validCode(code)) net.join(code);
+  else if (save.room && validCode(save.room)) net.join(save.room);
 }
 
 export class TitleScene implements Scene {
