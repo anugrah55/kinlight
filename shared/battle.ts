@@ -128,7 +128,7 @@ export function fromKin(k: Kin, opts: { fullHp?: boolean; level?: number } = {})
 /** a squall boss: a storm-swollen wild kin with a big HP pool that acts once per player */
 export function bossKin(k: Kin, players: number): BKin {
   const b = fromKin(k, { fullHp: true });
-  const mult = players >= 2 ? 3.4 : 2.2;
+  const mult = players >= 2 ? 2.6 : 2.0;
   b.maxHp = Math.round(b.maxHp * mult);
   b.hp = b.maxHp;
   b.atk = Math.round(b.atk * 1.1);

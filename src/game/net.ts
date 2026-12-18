@@ -177,7 +177,10 @@ class Net {
         break;
       case 'traded': void this.traded(m.got, m.gave); break;
       case 'tradeClosed': this.trade?.close(m.reason); break;
-      case 'error': this.lastError = m.msg; this.waiting?.finish('error', m.msg); break;
+      case 'error':
+        this.lastError = m.msg;
+        if (this.waiting) this.waiting.finish('error', m.msg); else ow?.notify(m.msg);
+        break;
     }
     for (const l of this.listeners) l(m);
   }
@@ -206,7 +209,7 @@ class Net {
   private async startBattle(m: Extract<ServerMsg, { t: 'battle' }>): Promise<void> {
     if (this.battle) return;
     this.waiting?.finish('yes');
-    const driver = new RemoteDriver(m.id, m.view, m.events, m.turn, (action) => this.send({ t: 'act', action }));
+    const driver = new RemoteDriver(m.id, m.view, m.events, m.turn, (action) => this.send({ t: 'act', action }), { side: m.side, slot: m.slot });
     this.battle = driver;
     const ow = currentOverworld();
     const go = async () => {

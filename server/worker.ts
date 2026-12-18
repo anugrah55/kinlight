@@ -235,7 +235,11 @@ export class Room extends DurableObject {
 
   private async answer(me: PlayerInfo, m: Extract<ClientMsg, { t: 'answer' }>): Promise<void> {
     const inv = await this.invitation();
-    if (!inv || inv.to !== me.id || inv.from !== m.to || inv.kind !== m.kind) return;
+    if (!inv || inv.to !== me.id || inv.from !== m.to || inv.kind !== m.kind) {
+      if (m.yes) this.to(me.id, { t: 'error', msg: 'That invitation ran out. Ask again!' });
+      this.to(m.to, { t: 'answered', kind: m.kind, from: me.id, yes: false });
+      return;
+    }
     await this.ctx.storage.delete('invite');
     if (!m.yes) { this.to(inv.from, { t: 'answered', kind: inv.kind, from: me.id, yes: false, busy: !!m.busy }); return; }
     if (!this.socketOf(inv.from)) return this.to(me.id, { t: 'error', msg: 'Your friend isn\'t here any more.' });

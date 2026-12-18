@@ -36,6 +36,7 @@ export class WaitScene implements Scene {
 
   update(dt: number): void {
     this.t += dt;
+    if (this.t > 65) { this.onCancel(); this.finish('error', 'No answer came. Try again later.'); return; }
     if (g.input.pressed('b')) {
       g.input.consume();
       g.audio.sfx('back');
